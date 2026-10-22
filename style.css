@@ -249,3 +249,23 @@
 .limits { margin-top: 18px; font-size: 15px; color: var(--muted); max-width: 60ch; }
 .demo .section-lede code { background: #ffffff14; color: var(--term-text); }
 .gif-frame img { max-height: 70vh; object-fit: contain; margin-inline: auto; }
+
+/* ---------- certification ---------- */
+.certify { padding-block: clamp(56px, 7vw, 96px); }
+.eyebrow { font: 600 13px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--marigold-ink); }
+.certify > h2 { margin-top: 10px; }
+.certify .split { margin-top: 40px; }
+.certify h3 { font-size: 21px; }
+.score-parts { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; max-width: 52ch; }
+.score-parts li { color: var(--muted); padding-left: 12px; border-left: 3px solid var(--marigold); }
+.score-parts b { display: block; color: var(--text); font-family: var(--mono); font-size: 14px; }
+.runboard .st.warn { color: var(--marigold); border: 1px solid currentColor; }
+.runboard .st.fail { color: #fff; background: #c2412d; }
+.runboard .st.skip { color: var(--term-dim); border: 1px dashed currentColor; }
+.runboard .total.fail { color: #f08a78; }
+.runboard figcaption code { background: #ffffff14; color: var(--term-text); }
+.compare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 40px; margin-top: 48px; border-top: 2px solid var(--text); padding-top: 28px; }
+.compare h3 { font-size: 19px; margin-bottom: 8px; }
+.compare p { color: var(--muted); font-size: 16px; }
+.compare > div:nth-child(2) h3 { color: var(--cobalt-ink); }
+@media (max-width: 900px) { .compare { grid-template-columns: minmax(0, 1fr); } }

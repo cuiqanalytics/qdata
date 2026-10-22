@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>qdata — SQL pipelines on your laptop</title>
-<meta name="description" content="qdata runs a folder of numbered SQL files as a cached, logged pipeline on an embedded DuckDB engine. Fetch and crawl websites and parse them with XPath in SQL. Single Linux binary or Docker image. No Airflow, no Python.">
+<meta name="description" content="qdata runs a folder of numbered SQL files as a cached, logged pipeline on an embedded DuckDB engine, and certifies each query against your approved tables and patterns before it runs. Fetch and crawl websites and parse them with XPath in SQL. Single Linux binary or Docker image. No Airflow, no Python.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cuiqanalytics.github.io/qdata/">
 <meta property="og:title" content="qdata — SQL pipelines on your laptop">
@@ -35,6 +35,7 @@
   <nav class="nav" aria-label="Main">
     <a href="#top" class="brand" aria-label="qdata home"><img src="brand/icon-qdata.svg" alt="" width="28" height="28">qdata</a>
     <div class="nav-links">
+      <a href="#certify">Certification</a>
       <a href="#sql">How it works</a>
       <a href="#scrape">Scraping</a>
       <a href="#ui">UI</a>
@@ -55,7 +56,7 @@
   <section id="top" class="hero">
     <div class="hero-copy">
       <h1>SQL files in. A pipeline out.</h1>
-      <p class="lede">Number your SQL files, run one command, and qdata runs them as a pipeline on an embedded DuckDB engine. Every step is logged and cached, so after a fix you replay from that step instead of from scratch. It fetches and crawls websites too, and you parse the pages with XPath in plain SQL. No Airflow, no Python environment, no server.</p>
+      <p class="lede">Number your SQL files, run one command, and qdata runs them as a pipeline on an embedded DuckDB engine. Every step is logged and cached, so after a fix you replay from that step instead of from scratch. With Pro, each query is checked against your approved tables and patterns before it runs. It fetches and crawls websites too, and you parse the pages with XPath in plain SQL. No Airflow, no Python environment, no server.</p>
 
       <div id="install" class="install" data-tabs>
         <div class="tabs" role="tablist" aria-label="Install method">
@@ -106,6 +107,61 @@
       <div class="video-frame gif-frame">
         <img src="media/qdata-demo.gif" alt="Terminal recording: qdata demo creates a project, then qdata run executes its three SQL steps" loading="lazy">
       </div>
+    </div>
+  </section>
+
+  <section id="certify" class="wrap certify">
+    <p class="eyebrow">New in 0.4 · Query certification</p>
+    <h2>Check the query before it runs, not the data after</h2>
+    <p class="section-lede">Most pipeline tools test the data once a model has already been built. qdata scores every SQL step <b>before it runs</b> against a registry of approved tables and approved queries that you keep in git. If a step reads a spreadsheet nobody owns, or rewrites the official revenue query its own way, you see that in the run, and with a threshold the step never runs.</p>
+
+    <div class="split">
+      <div class="split-text">
+        <h3>A score from 0 to 100 for every step</h3>
+        <ul class="score-parts">
+          <li><b>Sources · 40</b> How much of what the step reads comes from certified tables and files.</li>
+          <li><b>Pattern · 40</b> Whether it is an approved query: 40 for an exact match, 25 when only literal values differ, 15 for the same tables and functions.</li>
+          <li><b>Hygiene · 20</b> Joins, nested subqueries, hardcoded literals, CROSS JOIN and length.</li>
+        </ul>
+        <p><b>Trust follows the data, not the table name.</b> A table built in the run is trusted only if its own inputs were, so copying a CSV into a table called <code>customers</code> doesn't make it certified.</p>
+        <p>A step can opt out, but it has to give a reason, and the reason is recorded in the run log. Each score also stores a hash of the registry it was scored against, so you can show an auditor exactly which rules a number passed.</p>
+        <pre class="terminal"><code><span class="sigil">$</span> qdata run revenue.toml --certify-threshold 70</code></pre>
+      </div>
+      <div class="split-demo">
+        <figure class="runboard" data-tabs aria-label="Certification results for a revenue pipeline, in report-only mode and with a threshold of 70">
+          <div class="tabs" role="tablist" aria-label="Mode">
+            <button role="tab" id="tab-cert1" aria-controls="pane-cert1" aria-selected="true">Report only</button>
+            <button role="tab" id="tab-cert2" aria-controls="pane-cert2" aria-selected="false" tabindex="-1">Threshold 70</button>
+          </div>
+          <div role="tabpanel" id="pane-cert1" aria-labelledby="tab-cert1">
+            <ol>
+              <li><span class="n">3</span><span class="what">ingest_leads <small>marketing_leads.csv isn't in the registry</small></span><span class="st warn">untrusted</span></li>
+              <li><span class="n">4</span><span class="what">revenue_by_segment <small>pattern paid_revenue_by_segment, exact match</small></span><span class="st ran">100</span></li>
+              <li><span class="n">5</span><span class="what">refunds_by_segment <small>same pattern, different filter value</small></span><span class="st ran">85</span></li>
+              <li><span class="n">6</span><span class="what">check_revenue <small>pattern no_negative_revenue</small></span><span class="st ran">100</span></li>
+              <li><span class="n">7</span><span class="what">lead_conversion <small>reads leads · no pattern · 5 literals</small></span><span class="st warn">39</span></li>
+              <li><span class="n">8</span><span class="what">q3_snapshot <small>"One-off Q3 snapshot for the board deck"</small></span><span class="st skip">waived</span></li>
+            </ol>
+            <p class="total">✅ Pipeline completed · 9/9 steps</p>
+          </div>
+          <div role="tabpanel" id="pane-cert2" aria-labelledby="tab-cert2" hidden>
+            <ol>
+              <li><span class="n">4</span><span class="what">revenue_by_segment <small>sources 40 · pattern 40 · hygiene 20</small></span><span class="st ran">100</span></li>
+              <li><span class="n">5</span><span class="what">refunds_by_segment <small>sources 40 · pattern 25 · hygiene 20</small></span><span class="st ran">85</span></li>
+              <li><span class="n">6</span><span class="what">check_revenue <small>sources 40 · pattern 40 · hygiene 20</small></span><span class="st ran">100</span></li>
+              <li><span class="n">7</span><span class="what">lead_conversion <small>sources 20 · pattern 0 · hygiene 19</small></span><span class="st fail">39 · stopped</span></li>
+            </ol>
+            <p class="total fail">🛑 lead_conversion scored 39/100, below 70. It never ran.</p>
+          </div>
+          <figcaption>Real output from <code>examples/certification</code>. Scores also go to <code>--json</code>, the <code>logs.db</code> run log and the <code>qdata report</code> HTML page.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="compare">
+      <div><h3>dbt tests</h3><p>Run after a model is built and check the rows it produced. A wrong but well-formed query passes.</p></div>
+      <div><h3>qdata certification</h3><p>Runs before the step and checks what it reads and how it computes. It flags unapproved sources and off-pattern business logic even when the data looks fine.</p></div>
+      <div><h3>Use both</h3><p>Validate steps still check the rows. Certification adds the check for the query itself, from the same binary, with no extra service.</p></div>
     </div>
   </section>
 
@@ -251,6 +307,7 @@ FROM raw_pages WHERE status = 200
         <h3>Pro</h3>
         <p class="price"><span class="price-value">$49</span> <span class="price-period">one-time, with 1 year of updates</span></p>
         <ul>
+          <li><b>Query certification:</b> score each step against your registry of approved tables and queries, and stop the run below a threshold</li>
           <li>Multi-page crawling: pagination, link following, page cache</li>
           <li>Background scheduler with cron, plus a REST API</li>
           <li>Browser UI for building pipelines and watching them run</li>
@@ -270,8 +327,9 @@ FROM raw_pages WHERE status = 200
       <details><summary>Does it run on macOS and Windows?</summary><p>The native binary is for Linux (x86-64). On macOS and Windows, use the Docker image: <code>docker pull ghcr.io/cuiqanalytics/qdata</code>. On Apple Silicon, add <code>--platform linux/amd64</code>.</p></details>
       <details><summary>Can it scrape sites that load content with JavaScript?</summary><p>No. qdata reads the HTML the server sends. Many such sites load their data from a JSON API, which you can see in your browser's network tab. Point an <code>ingest</code> step at that URL and it loads as a table.</p></details>
       <details><summary>Is scraping with it polite?</summary><p>By default, yes: the crawler obeys robots.txt (including Crawl-delay), limits requests per host, and sends the user agent you set. Checking a site's terms of use is still up to you.</p></details>
-      <details><summary>How is this different from dbt or Airflow?</summary><p>There's no project framework to learn and no scheduler service to run. A pipeline is a folder of SQL files that runs on your laptop or a single server. When you need a schedule, Pro adds one in the same binary.</p></details>
+      <details><summary>How is this different from dbt or Airflow?</summary><p>There's no project framework to learn and no scheduler service to run. A pipeline is a folder of SQL files that runs on your laptop or a single server. dbt tests check the rows a model produced; qdata's certification (Pro) checks the query itself before it runs, against the tables and queries your team approved. When you need a schedule, Pro adds one in the same binary.</p></details>
       <details><summary>Is there a graphical interface?</summary><p>Yes, with Pro. <code>qdata server start</code> serves a browser UI at <code>http://127.0.0.1:5000/ui</code>. You use it to build pipelines on a canvas and to watch each step run. The steps are saved as ordinary <code>.sql</code> files, so the UI and the command line work on the same pipeline.</p></details>
+      <details><summary>What does query certification need?</summary><p>A folder of TOML files listing your approved tables (with the files or connections that produce them, an owner and a status) and approved query patterns. Keep it in git and review changes like code. Point <code>[config] registry</code> at it and run with <code>--certify</code> or <code>--certify-threshold N</code>. <code>qdata docs certify</code> has the details.</p></details>
       <details><summary>What happens if my Pro license lapses?</summary><p>Pro features stop. Everything in the free tier keeps working, and your pipelines and outputs are untouched.</p></details>
       <details><summary>Can an AI assistant use qdata?</summary><p>Yes. Install the Claude Code skill and describe the pipeline you want. Claude writes the SQL or TOML, runs it and checks the output.</p></details>
     </div>

@@ -1,0 +1,20 @@
+# Curated tables. A pipeline table is certified when it is ingested from one of `sources`.
+
+[[table]]
+name    = "orders"
+sources = ["data/orders.csv"]
+owner   = "data-eng"
+grain   = "one row per order"
+columns = ["order_id", "customer_id", "amount", "status", "order_date"]
+
+[[table]]
+name    = "customers"
+sources = ["data/customers.csv"]
+owner   = "data-eng"
+grain   = "one row per customer"
+columns = ["customer_id", "name", "segment"]
+
+[[table]]
+name    = "legacy_orders"
+status  = "deprecated"           # deprecated tables lower the score of queries that read them
+owner   = "data-eng"

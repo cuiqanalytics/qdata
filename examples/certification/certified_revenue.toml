@@ -1,0 +1,104 @@
+# Query certification example (qData Pro). See README.md for the walk-through.
+
+[config]
+project_name = "certification_example"
+registry = "registry"        # directory of registry .toml files, relative to this file
+certify = true               # score every run; add certify_threshold = 70 to enforce
+
+[pipeline]
+name = "certified_revenue"
+description = "Revenue reporting certified against a curated registry"
+
+# --- Ingest: outputs are trusted only if the source is declared in the registry -----------
+
+[[steps]]
+name = "ingest_orders"
+type = "ingest"
+source = "./data/orders.csv"
+output_table = "orders"
+
+[[steps]]
+name = "ingest_customers"
+type = "ingest"
+source = "./data/customers.csv"
+output_table = "customers"
+
+[[steps]]
+name = "ingest_leads"            # a spreadsheet export nobody owns: not in the registry
+type = "ingest"
+source = "./data/marketing_leads.csv"
+output_table = "leads"
+
+# --- Transforms: scored before they run ---------------------------------------------------
+
+# Exactly the certified "paid_revenue_by_segment" pattern (aliases and formatting don't matter)
+[[steps]]
+name = "revenue_by_segment"
+type = "transform"
+output_table = "revenue_by_segment"
+query = """
+CREATE OR REPLACE TABLE revenue_by_segment AS
+SELECT c.segment,
+       SUM(o.amount) AS revenue,
+       COUNT(*)      AS orders
+FROM orders o
+JOIN customers c ON o.customer_id = c.customer_id
+WHERE o.status = 'paid'
+GROUP BY c.segment
+"""
+
+# Same pattern with a different filter value: a partial ("literals") match
+[[steps]]
+name = "refunds_by_segment"
+type = "transform"
+output_table = "refunds_by_segment"
+query = """
+CREATE OR REPLACE TABLE refunds_by_segment AS
+SELECT c.segment, SUM(o.amount) AS revenue, COUNT(*) AS orders
+FROM orders o JOIN customers c ON o.customer_id = c.customer_id
+WHERE o.status = 'refunded'
+GROUP BY c.segment
+"""
+
+# A certified data-quality check
+[[steps]]
+name = "check_revenue"
+type = "validate"
+query = "SELECT * FROM revenue_by_segment WHERE revenue < 0"
+
+# Reads the uncertified leads table and matches no pattern: the lowest score
+[[steps]]
+name = "lead_conversion"
+type = "transform"
+output_table = "lead_conversion"
+query = """
+CREATE OR REPLACE TABLE lead_conversion AS
+SELECT c.segment,
+       l.channel,
+       COUNT(*) AS leads,
+       SUM(CASE WHEN l.converted THEN 1 ELSE 0 END) AS converted
+FROM leads l
+JOIN customers c ON l.customer_id = c.customer_id
+WHERE l.channel IN ('ads', 'webinar', 'referral')
+GROUP BY c.segment, l.channel
+"""
+
+# Opted out of certification, with a reason that is kept in logs.db
+[[steps]]
+name = "q3_snapshot"
+type = "transform"
+output_table = "q3_snapshot"
+certify = false
+certify_reason = "One-off Q3 snapshot for the board deck, owner: finance"
+query = """
+CREATE OR REPLACE TABLE q3_snapshot AS
+SELECT * FROM orders WHERE order_date BETWEEN '2026-07-01' AND '2026-09-30'
+"""
+
+# --- Sink -------------------------------------------------------------------------------
+
+[[steps]]
+name = "export_revenue"
+type = "sink"
+input_table = "revenue_by_segment"
+destination = "output/revenue_by_segment.csv"

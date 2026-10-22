@@ -1,0 +1,4 @@
+# Registry metadata. Every *.toml file in this directory (and below) is merged.
+[registry]
+name = "sales-semantic-layer"
+version = "2026.10"

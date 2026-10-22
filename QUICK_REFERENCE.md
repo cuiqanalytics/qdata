@@ -6,8 +6,9 @@
 |---|---|
 | `qdata demo` | Create a `demo/` project with sample data |
 | `qdata init <name>` | Scaffold a project with a template pipeline and docs |
-| `qdata run <dir\|file.toml>` | Run a pipeline |
-| `qdata exec "<sql>" [dir]` | Run ad-hoc SQL, against `dir/cache.db` when present |
+| `qdata run [dir\|file.toml]` | Run a pipeline (default `./pipeline.toml`, then `./sql/`) |
+| `qdata validate [dir\|file.toml]` | Check a pipeline for errors without running it |
+| `qdata exec "<sql>" [--dir dir]` | Run ad-hoc SQL, against `dir/cache.db` when present |
 | `qdata docs` | Built-in documentation |
 | `qdata report <pipeline>` | HTML run report |
 | `qdata server start` / `stop` | Background scheduler, REST API and browser UI (`/ui`) on 127.0.0.1:5000 (Pro) |
@@ -16,16 +17,23 @@
 
 ### `run` flags
 
-Flags go **before** the pipeline path: `qdata run --dry-run --preview 5 my_pipeline`.
+Flags can go before or after the pipeline path.
 
 | Flag | Meaning |
 |---|---|
 | `-d, --dry-run` | Execute queries but skip writes |
-| `-p, --preview N` | With `--dry-run`, show N rows per step |
+| `-p, --preview N` | Show N rows per step (implies `--dry-run`) |
 | `-c, --cache FILE` | Keep step outputs in a DuckDB file |
-| `-s, --start-step N` | Replay from step N (needs `--cache`) |
+| `-s, --start-step N\|name` | Replay from a step, by number or name (needs `--cache`) |
 | `--list-steps` | Show steps of the latest run |
+| `--json` | Print a JSON run summary instead of progress output |
+| `--certify` | Score each SQL step against the registry before it runs (Pro) |
+| `--certify-threshold N` | Stop before any step scoring below N (0-100); implies `--certify` (Pro) |
+| `--registry DIR` | Certification registry folder, overrides `[config] registry` (Pro) |
 | `--scheduler now\|"<cron>"` | Queue to the scheduler (Pro) |
+| `--server HOST:PORT` | Scheduler address for `--scheduler` (default `$QDATA_SERVER` or 127.0.0.1:5000) |
+
+Global: `-q, --quiet` prints only results and errors.
 
 ## SQL mode
 
@@ -47,7 +55,46 @@ HTTPS certificates are verified against the system CA bundle (`$SSL_CERT_FILE`, 
 `/etc/ssl/...` locations). Set `ca_bundle = "/path/ca.pem"` for a private CA, or `tls_verify = false`
 to skip verification.
 
-`[config]` keys: `project_name`, `db_path` (run log, default `./logs.db`), `extensions`.
+`[config]` keys: `project_name`, `db_path` (run log, default `./logs.db`), `extensions`,
+`registry`, `certify`, `certify_threshold`.
+
+## Query certification (Pro)
+
+Each SQL step is scored 0-100 **before it runs** against a registry of approved tables and query
+patterns. Below `--certify-threshold`, the step doesn't run and the pipeline stops.
+
+| Part | Points | Checks |
+|---|---|---|
+| Sources | 40 | Share of tables/files read that are certified |
+| Pattern | 40 | 40 exact pattern · 25 same but literals · 15 same tables and functions |
+| Hygiene | 20 | Joins, CTEs, subqueries, CASE, literals, CROSS JOIN, length |
+
+Registry: a folder of `*.toml` files, all merged.
+
+```toml
+[registry]
+name = "finance-layer"
+version = "2026.10"
+
+[[table]]
+name = "orders"
+sources = ["data/orders.csv"]     # ingest sources that produce it
+owner = "data-eng"
+status = "certified"              # certified | draft | deprecated
+
+[[pattern]]
+id = "paid_revenue"
+sql_file = "patterns/paid_revenue.sql"   # or sql = """..."""
+owner = "finance"
+```
+
+- A table built in the run is trusted only if its inputs were, whatever its name.
+- Waive a step with `certify = false` + `certify_reason = "..."`, or `-- certify: off <reason>`
+  in a SQL file. Downstream steps treat its output as uncertified.
+- Ingest and sink steps aren't scored. Ingest steps decide which tables are trusted.
+- Results: one line per step in the terminal, `certifications` in `--json`, the
+  `step_certifications` table in `logs.db`, and a section in `qdata report`.
+- `qdata docs certify` has the full reference.
 
 ## Scraping helpers
 

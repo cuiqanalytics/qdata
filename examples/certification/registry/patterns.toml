@@ -1,0 +1,13 @@
+# Curated query patterns. A step matching one exactly gets the full 40 pattern points.
+
+[[pattern]]
+id          = "paid_revenue_by_segment"
+description = "Paid revenue and order count per customer segment"
+sql_file    = "patterns/paid_revenue_by_segment.sql"
+owner       = "finance"
+
+[[pattern]]
+id          = "no_negative_revenue"
+description = "Data-quality check: revenue can never be negative"
+sql         = "SELECT * FROM revenue_by_segment WHERE revenue < 0"
+owner       = "finance"

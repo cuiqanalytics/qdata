@@ -1,6 +1,6 @@
 ---
 name: qdata
-description: Use when the user wants a local SQL data pipeline — load CSV/Parquet/JSON/Excel or a MySQL/Postgres table, transform it, validate it and export it — or wants to scrape a website into a table (one page or a paginated/linked crawl, parsed with XPath), schedule a pipeline with cron, or mentions qdata, `qdata run`, a `pipeline.toml`, or a folder of numbered `.sql` files (`001_ingest.sql`, `002_transform.sql`).
+description: Use when the user wants a local SQL data pipeline — load CSV/Parquet/JSON/Excel or a MySQL/Postgres table, transform it, validate it and export it — or wants to scrape a website into a table (one page or a paginated/linked crawl, parsed with XPath), schedule a pipeline with cron, certify queries against a registry of approved tables and query patterns, or mentions qdata, `qdata run`, a `pipeline.toml`, or a folder of numbered `.sql` files (`001_ingest.sql`, `002_transform.sql`).
 ---
 
 # Building pipelines with qdata
@@ -118,10 +118,26 @@ When the cards are repeated blocks, unnest parallel lists only if each card alwa
 
 ## Workflow
 
-1. Write the pipeline, then run it with `qdata run --dry-run --preview 5 <dir|file.toml>` to see outputs without writing exports. **Flags must come before the path**; flags after it are silently ignored.
-2. Read the actual error (they include a 💡 Fix line) and iterate. After fixing one step, `qdata run --cache cache.db --start-step N x` resumes there. The first run needs `--cache cache.db` too.
+1. Write the pipeline and check it with `qdata validate <dir|file.toml>`. Then run `qdata run <dir|file.toml> --preview 5` to see each step's rows without writing exports (`--preview` implies `--dry-run`). Flags can go before or after the path.
+2. Read the actual error (they include a 💡 Fix line) and iterate. After fixing one step, `qdata run x --cache cache.db --start-step N` resumes there; N can also be the step name. The first run needs `--cache cache.db` too.
 3. Check the result: `qdata exec "SUMMARIZE FROM 'output/x.parquet'"`.
 4. For scrapers, add a validate step so layout changes fail loudly, for example a SQL file that returns rows where the extracted field is NULL.
+
+## Query certification (Pro)
+
+When the user has a registry of approved tables and queries (or wants one), or asks to certify, audit or gate pipeline queries, use certification. Each SQL step is scored 0-100 **before it runs**: sources 40 (share of inputs that are certified), pattern 40 (40 exact match with an approved query, 25 same apart from literals, 15 same tables and functions), hygiene 20.
+
+```toml
+[config]
+registry = "registry"     # folder of *.toml files with [[table]] and [[pattern]] entries
+certify = true
+certify_threshold = 70    # a step below this doesn't run and the pipeline stops
+```
+
+- Run `qdata run x --certify-threshold 70 --dry-run` to score every step without stopping, and show the user the per-step lines.
+- Trust follows the data: a table built in the run is trusted only if its inputs were. Don't "fix" a low score by renaming a table to match a certified one.
+- To raise a score, read from certified tables, reuse an approved pattern's query, or remove hardcoded literals. Don't add a waiver (`certify = false` + `certify_reason`, or `-- certify: off <reason>` in a SQL file) or edit the registry unless the user asks; registry changes are reviewed by its owners.
+- `qdata run x --json | jq .certifications` gives the per-step results. Full reference: `references/certify.md`.
 
 ## Free vs Pro
 
@@ -129,7 +145,7 @@ When the cards are repeated blocks, unnest parallel lists only if each card alwa
 |---|---|---|
 | SQL/TOML pipelines, caching, replay, webbed, single-URL fetch, MySQL/Postgres, HTML reports | ✓ | ✓ |
 | Row cap on validate/exec previews | 100k | — |
-| `scrape` crawl step, scheduler (`qdata server start`, `schedule add`, `run --scheduler`), any DuckDB extension | — | ✓ |
+| Query certification (`--certify`, `--certify-threshold`), `scrape` crawl step, scheduler (`qdata server start`, `schedule add`, `run --scheduler`), any DuckDB extension | — | ✓ |
 
 The free tier also caps DuckDB at 2 threads and 2 GB and rejects recursive or very complex queries. If a request needs Pro, say so in one sentence and offer the free route when one exists, such as a list of single-page ingest steps instead of a crawl.
 

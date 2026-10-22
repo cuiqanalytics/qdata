@@ -7,9 +7,82 @@ DuckDB engine. Each step is cached and logged, so after a fix you re-run from th
 from the start. It can also fetch web pages and crawl sites, then parse them with XPath in plain
 SQL. There is no Airflow, no Python environment and no server.
 
+With Pro, qdata also **certifies every query before it runs**. Each SQL step is scored against a
+registry of approved tables and query patterns, and a step below your threshold never runs.
+[More below](#query-certification-pro).
+
 ```bash
 qdata demo && qdata run demo/sql
 ```
+
+---
+
+## Query certification (Pro)
+
+**Other tools test the data after a model is built. qdata checks the query before it runs.**
+
+A dbt test, or a validate step, catches bad rows. It does not catch a well-formed query that
+reads a spreadsheet nobody owns, or that computes "revenue" differently from the finance team's
+approved query. Certification catches those. Every SQL step is scored from 0 to 100 against a
+**registry**: a folder of TOML files that lists your approved tables and query patterns. You keep
+it in git and review changes to it like code.
+
+```bash
+qdata run revenue.toml --certify                   # score every step, never stop
+qdata run revenue.toml --certify-threshold 70      # stop before any step scoring below 70
+qdata run revenue.toml --certify-threshold 70 --dry-run   # audit: score everything, don't stop
+```
+
+```
+🏅 Certification revenue_by_segment: 100/100 — sources 40/40 · pattern 40/40 · hygiene 20/20
+   pattern: paid_revenue_by_segment (exact match)
+🏅 Certification refunds_by_segment: 85/100 — sources 40/40 · pattern 25/40 · hygiene 20/20
+🛑 Certification lead_conversion: 39/100 (threshold 70) — sources 20/40 · pattern 0/40 · hygiene 19/20
+   • Reads 1 uncertified source(s): leads — read from a certified table or add it to the registry.
+   • Matches no certified query pattern.
+```
+
+| Part | Points | What it checks |
+|---|---|---|
+| Sources | 40 | Share of the tables and files read that are certified |
+| Pattern | 40 | 40 = an approved query, 25 = the same apart from literal values, 15 = the same tables and functions |
+| Hygiene | 20 | Joins, CTEs, nested subqueries, CASE, hardcoded literals, CROSS JOIN, length |
+
+- **Trust follows the data, not the name.** A table built during the run is trusted only if its
+  inputs were. Loading an unapproved CSV into a table called `customers` doesn't make it certified.
+- **Opting out needs a reason.** `certify = false` with `certify_reason = "..."` (or
+  `-- certify: off <reason>` in a SQL file) waives a step, and the reason goes into the run log.
+  Steps downstream treat its output as uncertified.
+- **Every score can be traced.** Each result stores a hash of the registry files it was scored
+  against, in `logs.db` (`step_certifications`). It also appears in `--json` output and in the
+  "Query Certification" section of `qdata report`.
+
+Turn it on for every run, including scheduled ones:
+
+```toml
+[config]
+registry = "registry"          # folder of *.toml files, relative to the pipeline file
+certify = true
+certify_threshold = 70
+```
+
+```toml
+# registry/tables.toml
+[[table]]
+name    = "orders"
+sources = ["data/orders.csv"]   # ingest sources that produce this table
+owner   = "data-eng"
+status  = "certified"           # certified | draft | deprecated
+
+# registry/patterns.toml
+[[pattern]]
+id       = "paid_revenue_by_segment"
+sql_file = "patterns/paid_revenue_by_segment.sql"
+owner    = "finance"
+```
+
+A full walk-through, with a pipeline that scores 100, 85, 39 and one waived step, is in
+[`examples/certification`](examples/certification). Run `qdata docs certify` for the reference.
 
 ---
 
@@ -71,13 +144,16 @@ my_pipeline/
 ```
 
 ```bash
+qdata validate my_pipeline                             # check it without running anything
 qdata run my_pipeline                                  # run it
-qdata run --dry-run --preview 5 my_pipeline            # look before you write
-qdata run --cache cache.db --start-step 3 my_pipeline  # replay from step 3
+qdata run my_pipeline --preview 5                      # look before you write (implies --dry-run)
+qdata run my_pipeline --cache cache.db --start-step 3  # replay from step 3 (or by step name)
+qdata run my_pipeline --json                           # machine-readable run summary
 qdata exec "SUMMARIZE FROM 'my_pipeline/output/clean.parquet'"
 ```
 
-**Flags go before the pipeline path** (`qdata run --dry-run x`, not `qdata run x --dry-run`).
+Flags can go before or after the pipeline path. With no path, `qdata run` uses
+`./pipeline.toml`, then `./sql/`.
 
 Need HTTP fetches, database connectors or a crawl? Use a TOML pipeline. See
 **[QUICK_REFERENCE.md](QUICK_REFERENCE.md)**.
@@ -143,7 +219,7 @@ Claude writes the pipeline, runs it and checks the output.
 ## Free and Pro
 
 The CLI is free with no pipeline limits. Pro is $49 one-time and includes a year of updates.
-It adds the crawler, the background scheduler, REST API and browser UI, any DuckDB extension, and lifts the
-free tier's DuckDB resource caps. Write to rodrigo.abt@gmail.com to buy it.
+It adds query certification, the crawler, the background scheduler, REST API and browser UI,
+any DuckDB extension, and lifts the free tier's DuckDB resource caps. Write to rodrigo.abt@gmail.com to buy it.
 
 © 2026 cuiqanalytics. See [LICENSE](LICENSE).

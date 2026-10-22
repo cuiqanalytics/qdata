@@ -56,7 +56,7 @@ work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 [[ -n "$(find "$OUT/extensions" -name 'webbed.duckdb_extension')" ]] || { echo "error: webbed was not bundled" >&2; exit 1; }
 
 # Skill references come from the embedded docs, so the skill matches this binary.
-for doc in STEPS CONFIG TEMPLATING; do
+for doc in STEPS CONFIG TEMPLATING CERTIFY; do
   cp "$SRC/templates/$doc.md" "skills/qdata/references/$(echo "$doc" | tr '[:upper:]' '[:lower:]').md"
 done
 
