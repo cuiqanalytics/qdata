@@ -1,16 +1,17 @@
 <#
 .SYNOPSIS
-  Install the qdata Claude Code skill (Windows / PowerShell).
+  Install the qdata Claude Code skills (Windows / PowerShell).
 
 .DESCRIPTION
-  Copies skills\qdata into your Claude skills directory
-  ($env:CLAUDE_CONFIG_DIR\skills, or %USERPROFILE%\.claude\skills by default).
-  Any existing copy is backed up to <name>.bak-<timestamp> before it is replaced.
+  Copies skills\qdata, qdata-pipeline, qdata-registry, qdata-debug and
+  qdata-migrate into your Claude skills directory ($env:CLAUDE_CONFIG_DIR\skills, or
+  %USERPROFILE%\.claude\skills by default). Any existing copy is moved to
+  <skills dir>\..\skill-backups\<name>-<timestamp> before it is replaced.
 
 .EXAMPLE
   .\install-skills.ps1                 # install into the default location
   .\install-skills.ps1 C:\path\skills  # install into a specific directory
-  .\install-skills.ps1 -Uninstall      # remove the installed qdata skill
+  .\install-skills.ps1 -Uninstall      # remove the installed qdata skills
 #>
 param(
 	[string]$Dest,
@@ -20,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 
 $here   = Split-Path -Parent $MyInvocation.MyCommand.Path
 $src    = Join-Path $here 'skills'
-$skills = @('qdata')
+$skills = @('qdata', 'qdata-pipeline', 'qdata-registry', 'qdata-debug', 'qdata-migrate')
 
 if (-not $Dest) {
 	$config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
@@ -38,18 +39,27 @@ if ($Uninstall) {
 
 foreach ($s in $skills) {
 	if (-not (Test-Path (Join-Path $src $s))) {
-		throw "skills\ not found next to this script ($src)"
+		throw "skills\$s not found next to this script ($src)"
 	}
 }
 
 New-Item -ItemType Directory -Force -Path $Dest | Out-Null
-$stamp = Get-Date -Format 'yyyyMMddHHmmss'
+$stamp   = Get-Date -Format 'yyyyMMddHHmmss'
+$backups = Join-Path (Split-Path -Parent (Resolve-Path $Dest)) 'skill-backups'
 
 foreach ($s in $skills) {
 	$target = Join-Path $Dest $s
+	# Older installers left <name>.bak-<stamp> inside the skills dir; move those out too.
+	foreach ($old in Get-ChildItem -Path $Dest -Directory -Filter "$s.bak-*" -ErrorAction SilentlyContinue) {
+		New-Item -ItemType Directory -Force -Path $backups | Out-Null
+		$to = Join-Path $backups ("$s-" + $old.Name.Substring("$s.bak-".Length))
+		Move-Item $old.FullName $to
+		"moved old backup $($old.FullName) -> $to"
+	}
 	if (Test-Path $target) {
-		Move-Item $target "$target.bak-$stamp"
-		"backed up existing $s -> $s.bak-$stamp"
+		New-Item -ItemType Directory -Force -Path $backups | Out-Null
+		Move-Item $target (Join-Path $backups "$s-$stamp")
+		"backed up existing $s -> $(Join-Path $backups "$s-$stamp")"
 	}
 	Copy-Item -Recurse (Join-Path $src $s) $target
 	"installed $s -> $target"

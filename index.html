@@ -28,6 +28,7 @@
       <a href="https://cuiqanalytics.github.io/rgen/"><span class="dot dot-rgen" aria-hidden="true"></span>rgen</a>
       <a href="https://cuiqanalytics.github.io/qdata/" aria-current="page"><span class="dot dot-qdata" aria-hidden="true"></span>qdata</a>
       <a href="https://www.asql.dev/"><span class="dot dot-asql" aria-hidden="true"></span>asql</a>
+      <a href="https://cuiqanalytics.github.io/dchart/"><span class="dot dot-dchart" aria-hidden="true"></span>dchart</a>
     </nav>
   </div>
 </div>
@@ -274,7 +275,7 @@ FROM raw_pages WHERE status = 200
     <div class="wrap split">
       <div class="split-text">
         <h2>Or just ask Claude</h2>
-        <p>qdata ships with a Claude Code skill. It knows when to use a SQL folder and when to use TOML, how the steps and their types are written, how to scrape with XPath, and what the free tier allows. It runs the pipeline and checks the output before it hands you the result.</p>
+        <p>qdata ships with Claude Code skills: one for the syntax, and ones that build a pipeline end to end from your files, write a certification registry, debug a failed run, and port a pandas script or dbt project. They know when to use a SQL folder and when to use TOML, how the steps and their types are written, how to scrape with XPath, and what the free tier allows. Claude runs the pipeline and checks the output before it hands you the result.</p>
         <div class="cmd">
           <code><span class="sigil" aria-hidden="true">$</span>~/.local/lib/qdata/install-skills.sh</code>
           <button class="copy" data-copy="~/.local/lib/qdata/install-skills.sh">Copy</button>
@@ -299,7 +300,7 @@ FROM raw_pages WHERE status = 200
           <li>CSV, Parquet, JSON and Excel in and out</li>
           <li>webbed HTML/XML parsing and single-page fetches</li>
           <li>MySQL and PostgreSQL connectors, HTML run reports</li>
-          <li>Template variables, validation steps and the Claude Code skill</li>
+          <li>Template variables, validation steps and the Claude Code skills</li>
         </ul>
         <a class="btn btn-solid" href="#install">Install qdata</a>
       </div>
@@ -331,7 +332,7 @@ FROM raw_pages WHERE status = 200
       <details><summary>Is there a graphical interface?</summary><p>Yes, with Pro. <code>qdata server start</code> serves a browser UI at <code>http://127.0.0.1:5000/ui</code>. You use it to build pipelines on a canvas and to watch each step run. The steps are saved as ordinary <code>.sql</code> files, so the UI and the command line work on the same pipeline.</p></details>
       <details><summary>What does query certification need?</summary><p>A folder of TOML files listing your approved tables (with the files or connections that produce them, an owner and a status) and approved query patterns. Keep it in git and review changes like code. Point <code>[config] registry</code> at it and run with <code>--certify</code> or <code>--certify-threshold N</code>. <code>qdata docs certify</code> has the details.</p></details>
       <details><summary>What happens if my Pro license lapses?</summary><p>Pro features stop. Everything in the free tier keeps working, and your pipelines and outputs are untouched.</p></details>
-      <details><summary>Can an AI assistant use qdata?</summary><p>Yes. Install the Claude Code skill and describe the pipeline you want. Claude writes the SQL or TOML, runs it and checks the output.</p></details>
+      <details><summary>Can an AI assistant use qdata?</summary><p>Yes. Install the Claude Code skills and describe the pipeline you want. Claude writes the SQL or TOML, runs it and checks the output.</p></details>
     </div>
   </section>
 
@@ -363,6 +364,7 @@ FROM raw_pages WHERE status = 200
     <a class="cq-prod" href="https://cuiqanalytics.github.io/rgen/"><img src="brand/icon-rgen.svg" alt="" width="28" height="28"><b>rgen</b><span>Realistic test data from one command.</span></a>
     <a class="cq-prod" href="https://cuiqanalytics.github.io/qdata/" aria-current="page"><img src="brand/icon-qdata.svg" alt="" width="28" height="28"><b>qdata</b><span>SQL pipelines on your laptop.</span></a>
     <a class="cq-prod" href="https://www.asql.dev/"><img src="brand/icon-asql.svg" alt="" width="28" height="28"><b>asql</b><span>Write SQL. Get a dashboard.</span></a>
+    <a class="cq-prod" href="https://cuiqanalytics.github.io/dchart/"><img src="brand/icon-dchart.svg" alt="" width="28" height="28"><b>dchart</b><span>Query in. Publication-ready chart out.</span></a>
   </div>
   <p class="wrap copyright">© 2026 cuiqanalytics. Your pipelines and data are yours.</p>
 </footer>

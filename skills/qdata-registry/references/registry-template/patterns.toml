@@ -1,0 +1,19 @@
+# Curated query patterns. A step that matches one exactly gets the full 40 pattern points;
+# the same query with different literal values gets 25; same tables and functions gets 15.
+# Prefer sql_file so the query is reviewed as a normal SQL diff.
+
+[[pattern]]
+id          = "paid_revenue_by_customer"
+description = "Paid revenue and order count per customer"
+sql_file    = "patterns/paid_revenue_by_customer.sql"
+tables      = ["orders"]
+owner       = "<team or person, from the user>"
+status      = "draft"
+
+# Short checks can be inline:
+# [[pattern]]
+# id          = "no_negative_amounts"
+# description = "Data-quality check: order amounts are never negative"
+# sql         = "SELECT * FROM orders WHERE amount < 0"
+# owner       = "<owner>"
+# status      = "draft"

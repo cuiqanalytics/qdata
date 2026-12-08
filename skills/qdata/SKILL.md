@@ -118,6 +118,8 @@ When the cards are repeated blocks, unnest parallel lists only if each card alwa
 
 ## Workflow
 
+For a whole pipeline built from the user's data, also load `qdata-pipeline` (profile inputs, plan grain, write and check the steps). To create or extend a certification registry, load `qdata-registry`. When a run fails or the output looks wrong, load `qdata-debug`. To port a pandas script, notebook or dbt project, load `qdata-migrate`.
+
 1. Write the pipeline and check it with `qdata validate <dir|file.toml>`. Then run `qdata run <dir|file.toml> --preview 5` to see each step's rows without writing exports (`--preview` implies `--dry-run`). Flags can go before or after the path.
 2. Read the actual error (they include a 💡 Fix line) and iterate. After fixing one step, `qdata run x --cache cache.db --start-step N` resumes there; N can also be the step name. The first run needs `--cache cache.db` too.
 3. Check the result: `qdata exec "SUMMARIZE FROM 'output/x.parquet'"`.

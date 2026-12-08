@@ -1,0 +1,11 @@
+# Curated tables. A table built in a pipeline run is trusted only when its ingest step
+# reads one of `sources` (compared as written in the step, minus a leading "./").
+# status: certified (default) | draft | deprecated. Only `certified` counts toward scores.
+
+[[table]]
+name    = "orders"                       # name used in queries; add a schema only if queries use one
+sources = ["data/orders.csv"]           # exactly as the ingest step references it
+owner   = "<team or person, from the user>"
+grain   = "one row per order"            # proven with a uniqueness query, not assumed
+columns = ["order_id", "customer_id", "amount", "status", "order_date"]
+status  = "draft"                        # promote to "certified" once the owner has reviewed it

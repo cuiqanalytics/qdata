@@ -1,0 +1,6 @@
+# Registry metadata. Every *.toml file in this directory (and below) is merged.
+# Bump `version` on every reviewed change; each certification score also records a hash
+# of all registry files, so results stay traceable to the exact registry that produced them.
+[registry]
+name    = "<team>-semantic-layer"
+version = "YYYY.MM"

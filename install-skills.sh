@@ -1,20 +1,21 @@
 #!/bin/sh
-# install-skills.sh — install the qdata Claude Code skill.
+# install-skills.sh — install the qdata Claude Code skills.
 #
-# Copies skills/qdata into your Claude skills directory
-# (~/.claude/skills by default, or $CLAUDE_CONFIG_DIR/skills). Any existing
-# copy is backed up to <name>.bak-<timestamp> before it is replaced.
+# Copies skills/qdata, qdata-pipeline, qdata-registry, qdata-debug and qdata-migrate
+# into your Claude skills directory (~/.claude/skills by default, or $CLAUDE_CONFIG_DIR/skills).
+# Any existing copy is moved to <skills dir>/../skill-backups/<name>-<timestamp>
+# before it is replaced (outside the skills dir, so backups don't load as skills).
 #
 # Usage:
 #   ./install-skills.sh            install into the default location
 #   ./install-skills.sh DIR        install into DIR/<skill>
-#   ./install-skills.sh --uninstall remove the installed qdata skill
+#   ./install-skills.sh --uninstall remove the installed qdata skills
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 src="$here/skills"
 
-skills="qdata"
+skills="qdata qdata-pipeline qdata-registry qdata-debug qdata-migrate"
 
 # Resolve target skills directory.
 if [ "${1:-}" = "--uninstall" ]; then
@@ -43,18 +44,29 @@ if [ "$uninstall" = "1" ]; then
 	exit 0
 fi
 
-if [ ! -d "$src/qdata" ]; then
-	echo "error: skills/ not found next to this script ($src)" >&2
-	exit 1
-fi
+for s in $skills; do
+	if [ ! -d "$src/$s" ]; then
+		echo "error: skills/$s not found next to this script ($src)" >&2
+		exit 1
+	fi
+done
 
 mkdir -p "$dest"
 stamp=$(date +%Y%m%d%H%M%S)
+backups="$(cd "$dest/.." && pwd)/skill-backups"
 
 for s in $skills; do
+	# Older installers left <name>.bak-<stamp> inside the skills dir; move those out too.
+	for old in "$dest/$s".bak-*; do
+		[ -e "$old" ] || continue
+		mkdir -p "$backups"
+		mv "$old" "$backups/$s-${old##*.bak-}"
+		echo "moved old backup $old -> $backups/$s-${old##*.bak-}"
+	done
 	if [ -e "$dest/$s" ]; then
-		mv "$dest/$s" "$dest/$s.bak-$stamp"
-		echo "backed up existing $s -> $s.bak-$stamp"
+		mkdir -p "$backups"
+		mv "$dest/$s" "$backups/$s-$stamp"
+		echo "backed up existing $s -> $backups/$s-$stamp"
 	fi
 	cp -R "$src/$s" "$dest/$s"
 	echo "installed $s -> $dest/$s"

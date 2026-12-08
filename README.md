@@ -213,8 +213,20 @@ numbered `.sql` file in the pipeline folder, so `qdata run` and git work on the 
 ./install-skills.sh          # from the unpacked release (or ~/.local/lib/qdata)
 ```
 
-Then ask: *"scrape the job listings on example.com/careers into a parquet file, every page"*.
-Claude writes the pipeline, runs it and checks the output.
+This installs five skills:
+
+| Skill | Use it for |
+|---|---|
+| `qdata` | Syntax and mechanics: SQL vs TOML mode, step types, templating, scraping, certification |
+| `qdata-pipeline` | Building a pipeline end to end: profiles your files, plans each table's grain, writes numbered `.sql` steps with a validate step, runs and checks the output |
+| `qdata-registry` | Creating a certification registry: inventories sources, proves each table's grain, turns official queries into patterns, checks scores with a dry run |
+| `qdata-debug` | Fixing a failed or wrong run: reproduces the error against `cache.db`, reads run history in `logs.db`, finds the step where numbers diverge, resumes with `--start-step` and adds a validate step so it can't recur |
+| `qdata-migrate` | Porting a pandas/polars script, notebook or dbt project to qdata, then checking that the new outputs match the old ones row for row |
+
+Then ask: *"build a pipeline from data/orders.csv with monthly revenue per customer"*, or
+*"create a registry for this pipeline"*, *"step 3 fails, fix it"*, or
+*"port etl.py to qdata"*. Claude writes the files, runs them and checks the
+output.
 
 ## Free and Pro
 
