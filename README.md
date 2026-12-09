@@ -88,26 +88,32 @@ A full walk-through, with a pipeline that scores 100, 85, 39 and one waived step
 
 ## Install
 
-**Linux (x86_64):**
+**macOS and Linux** (Apple silicon, arm64 or x86-64):
 
 ```bash
 curl -fsSL https://cuiqanalytics.github.io/qdata/install.sh | sh
 ```
 
-No root is needed. It unpacks to `~/.local/lib/qdata` and links `qdata` at
-`~/.local/bin/qdata`. Re-run it to upgrade in place.
+No root needed. It unpacks to `~/.local/lib/qdata` and links `qdata` at `~/.local/bin/qdata`.
 
-To install by hand instead:
+**Windows** (x86-64), in PowerShell:
 
-```bash
-curl -fsSL https://github.com/cuiqanalytics/qdata/releases/latest/download/qdata-cli-linux-x86_64.tar.gz | tar xz
-cd qdata-cli-linux-x86_64
-./qdata --version
+```powershell
+irm https://cuiqanalytics.github.io/qdata/install.ps1 | iex
 ```
 
-`./qdata` is a small launcher that points the binary at the bundled DuckDB and SQLite
-libraries. **Run the launcher, not `bin/qdata`**, and keep `bin/` and `extensions/` together.
-The DuckDB extensions (webbed, excel, mysql, postgres, httpfs and others) ship in the tarball,
+No admin rights needed. It unpacks to `%LOCALAPPDATA%\qdata` and adds that folder to your user
+PATH.
+
+Re-run either command to upgrade in place.
+
+To install by hand instead, download the archive for your platform from the
+[latest release](https://github.com/cuiqanalytics/qdata/releases/latest), check it against
+`SHA256SUMS`, unpack it anywhere and run `qdata` from that folder. Keep the DuckDB library and
+the `extensions/` folder next to it: qdata looks for them there. On macOS, clear the browser's
+quarantine flag first: `xattr -dr com.apple.quarantine qdata-cli-macos-*`.
+
+The DuckDB extensions (webbed, excel, mysql, postgres, httpfs and others) ship in the archive,
 so pipelines run offline.
 
 ---

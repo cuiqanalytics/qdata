@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>qdata — SQL pipelines on your laptop</title>
-<meta name="description" content="qdata runs a folder of numbered SQL files as a cached, logged pipeline on an embedded DuckDB engine, and certifies each query against your approved tables and patterns before it runs. Fetch and crawl websites and parse them with XPath in SQL. Single Linux binary or Docker image. No Airflow, no Python.">
+<meta name="description" content="qdata runs a folder of numbered SQL files as a cached, logged pipeline on an embedded DuckDB engine, and certifies each query against your approved tables and patterns before it runs. Fetch and crawl websites and parse them with XPath in SQL. Native on Linux, macOS and Windows, or as a Docker image. No Airflow, no Python.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cuiqanalytics.github.io/qdata/">
 <meta property="og:title" content="qdata — SQL pipelines on your laptop">
@@ -61,19 +61,24 @@
 
       <div id="install" class="install" data-tabs>
         <div class="tabs" role="tablist" aria-label="Install method">
-          <button role="tab" id="tab-linux" aria-controls="pane-linux" aria-selected="true">Linux</button>
-          <button role="tab" id="tab-docker" aria-controls="pane-docker" aria-selected="false" tabindex="-1">Docker (macOS, Windows)</button>
+          <button role="tab" id="tab-linux" aria-controls="pane-linux" aria-selected="true">macOS &amp; Linux</button>
+          <button role="tab" id="tab-win" aria-controls="pane-win" aria-selected="false" tabindex="-1">Windows</button>
+          <button role="tab" id="tab-docker" aria-controls="pane-docker" aria-selected="false" tabindex="-1">Docker</button>
         </div>
         <div role="tabpanel" id="pane-linux" aria-labelledby="tab-linux" class="cmd">
           <code><span class="sigil" aria-hidden="true">$</span>curl -fsSL https://cuiqanalytics.github.io/qdata/install.sh | sh</code>
           <button class="copy" data-copy="curl -fsSL https://cuiqanalytics.github.io/qdata/install.sh | sh">Copy</button>
+        </div>
+        <div role="tabpanel" id="pane-win" aria-labelledby="tab-win" class="cmd" hidden>
+          <code><span class="sigil" aria-hidden="true">&gt;</span>irm https://cuiqanalytics.github.io/qdata/install.ps1 | iex</code>
+          <button class="copy" data-copy="irm https://cuiqanalytics.github.io/qdata/install.ps1 | iex">Copy</button>
         </div>
         <div role="tabpanel" id="pane-docker" aria-labelledby="tab-docker" class="cmd" hidden>
           <code><span class="sigil" aria-hidden="true">$</span>docker pull ghcr.io/cuiqanalytics/qdata</code>
           <button class="copy" data-copy="docker pull ghcr.io/cuiqanalytics/qdata">Copy</button>
         </div>
       </div>
-      <p class="install-note">Free, with no pipeline or row limits on runs. No account, no telemetry. Works offline.</p>
+      <p class="install-note">Free, with no pipeline or row limits on runs. macOS and Linux on Apple silicon, arm64 or x86-64; Windows on x86-64, in PowerShell. No admin rights, no account, no telemetry. Works offline.</p>
     </div>
 
     <figure class="runboard" data-tabs aria-label="A five-page crawl, run twice: the second run reads every page from cache">
@@ -325,7 +330,9 @@ FROM raw_pages WHERE status = 200
     <h2>Questions</h2>
     <div class="faq-list">
       <details><summary>Does it need internet access or an account?</summary><p>No. It's one download with DuckDB and its extensions inside, and Pro licenses are verified offline. It only goes online when your pipeline fetches a URL. No telemetry.</p></details>
-      <details><summary>Does it run on macOS and Windows?</summary><p>The native binary is for Linux (x86-64). On macOS and Windows, use the Docker image: <code>docker pull ghcr.io/cuiqanalytics/qdata</code>. On Apple Silicon, add <code>--platform linux/amd64</code>.</p></details>
+      <details><summary>Does it run on macOS and Windows?</summary><p>Yes. There are native builds for macOS and Linux (Apple silicon, arm64 or x86-64) and Windows (x86-64). On macOS and Linux, <code>install.sh</code> puts qdata, its DuckDB library and the bundled extensions in <code>~/.local/lib/qdata</code> and links <code>~/.local/bin/qdata</code>. On Windows, <code>install.ps1</code> puts them in <code>%LOCALAPPDATA%\qdata</code> and adds that folder to your PATH. Neither needs admin rights. The Docker image is still there: <code>docker pull ghcr.io/cuiqanalytics/qdata</code>.</p></details>
+      <details><summary>How do I upgrade or uninstall?</summary><p>To upgrade, run the install command again: it replaces the old version with the latest release. To uninstall on macOS or Linux, run <code>rm -rf ~/.local/lib/qdata ~/.local/bin/qdata</code>. On Windows, delete <code>%LOCALAPPDATA%\qdata</code> and remove it from your user PATH. Your pipelines and outputs are untouched.</p></details>
+      <details><summary>Can I install it by hand?</summary><p>Yes. Download the archive for your platform from the <a href="https://github.com/cuiqanalytics/qdata/releases/latest">latest release</a>, check it against <code>SHA256SUMS</code>, unpack it anywhere and run <code>qdata</code> from that folder. Keep the DuckDB library and the <code>extensions</code> folder next to it: qdata looks for them there. On macOS, a browser download is quarantined, so clear that first: <code>xattr -dr com.apple.quarantine qdata-cli-macos-*</code>.</p></details>
       <details><summary>Can it scrape sites that load content with JavaScript?</summary><p>No. qdata reads the HTML the server sends. Many such sites load their data from a JSON API, which you can see in your browser's network tab. Point an <code>ingest</code> step at that URL and it loads as a table.</p></details>
       <details><summary>Is scraping with it polite?</summary><p>By default, yes: the crawler obeys robots.txt (including Crawl-delay), limits requests per host, and sends the user agent you set. Checking a site's terms of use is still up to you.</p></details>
       <details><summary>How is this different from dbt or Airflow?</summary><p>There's no project framework to learn and no scheduler service to run. A pipeline is a folder of SQL files that runs on your laptop or a single server. dbt tests check the rows a model produced; qdata's certification (Pro) checks the query itself before it runs, against the tables and queries your team approved. When you need a schedule, Pro adds one in the same binary.</p></details>
@@ -342,7 +349,7 @@ FROM raw_pages WHERE status = 200
   <div class="wrap footer-grid">
     <div>
       <p class="brand"><img src="brand/icon-qdata.svg" alt="" width="28" height="28">qdata</p>
-      <p class="footer-note">SQL pipelines on your laptop. Linux binary and Docker image.</p>
+      <p class="footer-note">SQL pipelines on your laptop. Linux, macOS and Windows.</p>
     </div>
     <div class="cmd">
       <code><span class="sigil" aria-hidden="true">$</span>curl -fsSL https://cuiqanalytics.github.io/qdata/install.sh | sh</code>

@@ -5,7 +5,7 @@ description: Use when the user wants a local SQL data pipeline — load CSV/Parq
 
 # Building pipelines with qdata
 
-qdata runs SQL pipelines on an embedded DuckDB engine. It ships as a single Linux binary or as the `ghcr.io/cuiqanalytics/qdata` Docker image. Each step's output becomes a DuckDB table that later steps can query. Every run is logged to `logs.db`, and `--cache cache.db` lets you replay a run from any step.
+qdata runs SQL pipelines on an embedded DuckDB engine. It ships as a single binary for Linux, macOS and Windows, or as the `ghcr.io/cuiqanalytics/qdata` Docker image. Each step's output becomes a DuckDB table that later steps can query. Every run is logged to `logs.db`, and `--cache cache.db` lets you replay a run from any step.
 
 ## Pick the mode first
 
